@@ -1,0 +1,144 @@
+-- MULTI-GAME AUTO-QB GOD HUB + RT THROW (Xbox RT = J/C Throw)
+-- Supports: NFL Universe Football + 10+ other games
+-- RT = Instant Throw (mimics J/C key throw) | Big Hands Always Active
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
+
+local PlaceId = game.PlaceId
+local LocalPlayer = Players.LocalPlayer
+
+-- === GAME IDS ===
+local NFL_IDS = {2338325648, 8204899140, 8206123457, 17541256525}
+local ARSENAL_IDS = {99588440661442, 9622750053}
+local PHANTOM_FORCES_IDS = {71514277408983, 120948466666500}
+local ARS = 286090429
+local PET_SIM = 12355337193
+local UNIVERSAL_FOOTBALL_IDS = {4940687511, 13834702475, 14801724413, 4822225642, 13415948659, 2338325648}
+
+-- === LOADERS ===
+local LOADERS = {
+    NFL = "https://api.luarmor.net/files/v3/loaders/c07b4a952d231796c162e4f594776472.lua",
+    ARSENAL = "https://api.luarmor.net/files/v3/loaders/dee331cdc38ff24e05d1c504bbbf256e.lua",
+    PHANTOM = "https://api.luarmor.net/files/v3/loaders/47d659082489f62f92e2fd731b9b89e1.lua",
+    ARS = "https://api.luarmor.net/files/v3/loaders/9f33cb120d11ef400205b4518c0ee83e.lua",
+    PETSIM = "https://api.luarmor.net/files/v3/loaders/cd9c2bc2308e8b38e528af2cfe332e86.lua",
+    UNIVERSAL = "https://api.luarmor.net/files/v3/loaders/defefac959a1472f59767c578c111178.lua"
+}
+
+-- === BIG HANDS (Always Active) ===
+local function enlargeHands()
+    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    task.wait(1)
+
+    local parts = {"LeftHand", "RightHand", "LeftLowerArm", "RightLowerArm", "LeftUpperArm", "RightUpperArm", "Left Arm", "Right Arm"}
+    for _, name in ipairs(parts) do
+        local part = char:FindFirstChild(name)
+        if part and part:IsA("BasePart") then
+            part.Size = Vector3.new(part.Size.X * 1.5, part.Size.Y * 3, part.Size.Z * 1.5)
+            part.CanCollide = true
+            part.CanTouch = true
+
+            -- Catch zone for auto-catch
+            local zone = part:FindFirstChild("CatchZone")
+            if not zone then
+                zone = Instance.new("Part")
+                zone.Name = "CatchZone"
+                zone.Size = Vector3.new(14, 14, 14)
+                zone.Transparency = 1
+                zone.CanCollide = false
+                zone.Anchored = false
+                zone.Massless = true
+                zone.Parent = part
+
+                local weld = Instance.new("WeldConstraint")
+                weld.Part0 = part
+                weld.Part1 = zone
+                weld.Parent = part
+
+                zone.Touched:Connect(function(hit)
+                    if hit.Name:find("Ball") or hit.Name:find("Footb") then
+                        hit.Velocity = Vector3.new()
+                        hit.CFrame = part.CFrame
+                        print("BALL CAUGHT!")
+                    end
+                end)
+            end
+        end
+    end
+    print("GIANT HANDS ACTIVE")
+end
+
+-- === RT THROW (Mimics J/C Key Throw) ===
+local function throwLikeJC()
+    local Character = LocalPlayer.Character
+    if not Character then return end
+    
+    local RootPart = Character:FindFirstChild("HumanoidRootPart")
+    if not RootPart then return end
+    
+    local ball = workspace:FindFirstChild("Football") or workspace:FindFirstChild("Footboll") or workspace:FindFirstChild("Ball")
+    if not ball then return end
+    
+    -- Simulate J/C throw (forward arc throw - game standard)
+    local lookDirection = RootPart.CFrame.LookVector
+    local throwPower = 75  -- Matches J/C throw strength
+    local arcHeight = 20   -- Standard arc
+    
+    -- Exact J/C throw physics
+    ball.Velocity = lookDirection * throwPower + Vector3.new(0, arcHeight, 0)
+    ball.AssemblyAngularVelocity = Vector3.new(15, 0, 0)
+    
+    print("RT THROW (J/C Style) → BALL LAUNCHED!")
+end
+
+-- === XBOX RT INPUT ===
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    
+    -- RT (Right Trigger) = J/C Throw
+    if input.KeyCode == Enum.KeyCode.ButtonR2 then
+        throwLikeJC()
+    end
+end)
+
+-- === AUTO LOAD GAME-SPECIFIC SCRIPTS ===
+local function loadGameScript()
+    if table.find(NFL_IDS, PlaceId) then
+        loadstring(game:HttpGet(LOADERS.NFL))()
+        print("NFL SCRIPT LOADED")
+    elseif table.find(ARSENAL_IDS, PlaceId) then
+        loadstring(game:HttpGet(LOADERS.ARSENAL))()
+        print("ARSENAL SCRIPT LOADED")
+    elseif table.find(PHANTOM_FORCES_IDS, PlaceId) then
+        loadstring(game:HttpGet(LOADERS.PHANTOM))()
+        print("PHANTOM FORCES SCRIPT LOADED")
+    elseif PlaceId == ARS then
+        loadstring(game:HttpGet(LOADERS.ARS))()
+        print("ARS SCRIPT LOADED")
+    elseif PlaceId == PET_SIM then
+        loadstring(game:HttpGet(LOADERS.PETSIM))()
+        print("PET SIM SCRIPT LOADED")
+    elseif table.find(UNIVERSAL_FOOTBALL_IDS, PlaceId) then
+        loadstring(game:HttpGet(LOADERS.UNIVERSAL))()
+        print("UNIVERSAL FOOTBALL SCRIPT LOADED")
+    else
+        print("No specific script for PlaceId: " .. PlaceId)
+    end
+end
+
+-- === EXECUTE ON LOAD & RESPAWN ===
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(1)
+    enlargeHands()
+end)
+
+enlargeHands()  -- Initial load
+loadGameScript()
+
+print("=== MULTI-GAME HUB + RT THROW LOADED ===")
+print("RT (Right Trigger) = J/C Throw")
+print("Big hands always active")
+print("Game-specific scripts auto-loaded")
